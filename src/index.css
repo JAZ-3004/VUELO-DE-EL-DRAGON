@@ -1,0 +1,14 @@
+@import url('https://fonts.googleapis.com/css2?family=Macondo&family=Nunito:wght@400;700;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-fantasy: "Macondo", cursive;
+  --font-ui: "Nunito", sans-serif;
+  
+  --color-lava: #ff4e00;
+  --color-magma: #8b0000;
+  --color-obsidian: #1a1a1a;
+  --color-neon-cyan: #00f3ff;
+  --color-neon-purple: #bc13fe;
+  --color-neon-orange: #ff8c00;
+}
