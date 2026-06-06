@@ -73,6 +73,7 @@ export const GameCanvas: React.FC = () => {
 
   // React State for UI Overlay
   const [uiState, setUiState] = useState<GameState>(gameState.current);
+  const [activeKeys, setActiveKeys] = useState<{ [key: string]: boolean }>({});
 
   // Initialize Game
   const initGame = () => {
@@ -135,11 +136,15 @@ export const GameCanvas: React.FC = () => {
       }
 
       keys.current[e.code] = true;
+      setActiveKeys(prev => ({ ...prev, [e.code]: true }));
       if (e.code === 'Space' && gameState.current.isPlaying && !gameState.current.isPaused) {
         spawnProjectile();
       }
     };
-    const handleKeyUp = (e: KeyboardEvent) => keys.current[e.code] = false;
+    const handleKeyUp = (e: KeyboardEvent) => {
+      keys.current[e.code] = false;
+      setActiveKeys(prev => ({ ...prev, [e.code]: false }));
+    };
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
@@ -1250,234 +1255,420 @@ export const GameCanvas: React.FC = () => {
   const uiSecondary = `hsl(${(uiHue + 40) % 360}, 100%, 40%)`;
 
   return (
-    <div className="relative w-full h-screen flex justify-center items-center bg-[#0a0502] overflow-hidden font-ui">
+    <div className="min-h-screen w-full bg-[#0a0502] text-white flex flex-col items-center justify-between p-4 md:p-6 overflow-y-auto font-ui relative">
       {/* Ambient background glow */}
       <div 
         className="absolute inset-0 pointer-events-none transition-colors duration-500"
-        style={{ background: `radial-gradient(circle at 50% 50%, hsla(${uiHue}, 100%, 50%, 0.1), transparent 70%)` }}
-      ></div>
-      
-      <canvas
-        ref={canvasRef}
-        width={GAME_CONFIG.CANVAS_WIDTH}
-        height={GAME_CONFIG.CANVAS_HEIGHT}
-        className="bg-[#0a0502] rounded-2xl border relative z-0 transition-all duration-500"
-        style={{ 
-          boxShadow: `0 0 50px hsla(${uiHue}, 100%, 50%, 0.2)`,
-          borderColor: `hsla(${uiHue}, 100%, 50%, 0.3)`
-        }}
+        style={{ background: `radial-gradient(circle at 50% 50%, hsla(${uiHue}, 100%, 50%, 0.15), transparent 75%)` }}
       />
-      
-      {/* UI Overlay */}
-      <div className="absolute inset-0 pointer-events-none select-none z-10 flex justify-center items-center">
-        <div style={{ width: GAME_CONFIG.CANVAS_WIDTH, height: GAME_CONFIG.CANVAS_HEIGHT }} className="relative">
+
+      {/* Header */}
+      <header className="relative z-10 text-center mb-6 max-w-xl w-full">
+        <h1 
+          className="text-4xl md:text-5xl font-fantasy text-transparent bg-clip-text drop-shadow-[0_0_15px_rgba(255,140,0,0.3)] tracking-wider uppercase select-none transition-all duration-500 font-black"
+          style={{ backgroundImage: `linear-gradient(to right, #ffffff, ${uiPrimary}, ${uiSecondary})` }}
+        >
+          DRAGON ROAD FIGHTER
+        </h1>
+        <p className="text-xs tracking-widest text-orange-400/80 font-mono mt-1.5 uppercase font-bold">Volcanic Neon Edition</p>
+      </header>
+
+      {/* Main Content Area: Left Panel, Center Canvas, Right Panel */}
+      <main className="relative z-10 w-full max-w-[1340px] flex flex-col xl:flex-row items-center justify-center gap-6 xl:gap-8 flex-grow">
+        
+        {/* Left Side: CONTROLES */}
+        <div 
+          className="w-full xl:w-64 bg-black/70 backdrop-blur-md rounded-2xl border p-5 flex flex-col gap-4 text-sm transition-all duration-500 shadow-[0_0_20px_rgba(0,0,0,0.6)] pointer-events-auto shrink-0 select-none order-2 xl:order-1"
+          style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.25)` }}
+        >
+          <div className="flex items-center gap-2 border-b pb-2" style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.2)` }}>
+            <span className="text-lg">🎮</span>
+            <h2 className="font-fantasy text-xl tracking-wider uppercase font-bold" style={{ color: uiPrimary }}>CONTROLES</h2>
+          </div>
           
-          {/* Top Left: Health */}
-          <div className="absolute top-6 left-6 flex items-center gap-3">
-            <span className="font-fantasy font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] text-3xl tracking-wider transition-colors duration-500" style={{ color: uiPrimary }}>MAGMA</span>
-            <div className="w-56 h-7 bg-black/60 rounded-full overflow-hidden border backdrop-blur-md p-1 transition-all duration-500" style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.4)`, boxShadow: `0 0 15px hsla(${uiHue}, 100%, 50%, 0.2)` }}>
+          <div className="flex flex-col gap-3">
+            {/* WASD controls simulation */}
+            <div className="flex flex-col items-center gap-1.5 my-1">
+              {/* Key W */}
               <div 
-                className="h-full rounded-full transition-all duration-300" 
-                style={{ 
-                  width: `${Math.max(0, uiState.health)}%`,
-                  background: `linear-gradient(to right, hsla(${uiHue}, 100%, 60%), hsla(${(uiHue + 20) % 360}, 100%, 50%), hsla(${(uiHue + 40) % 360}, 100%, 30%))`,
-                  boxShadow: `0 0 10px ${uiPrimary}`
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Top Center: Score */}
-          <div 
-            className="absolute top-6 left-1/2 -translate-x-1/2 font-fantasy text-4xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] bg-black/60 px-8 py-2 rounded-2xl backdrop-blur-md border tracking-widest transition-all duration-500"
-            style={{ color: uiPrimary, borderColor: `hsla(${uiHue}, 100%, 50%, 0.3)`, boxShadow: `0 0 20px hsla(${uiHue}, 100%, 50%, 0.2)` }}
-          >
-            {Math.floor(uiState.score)}
-          </div>
-
-          {/* Bottom Left: Speed */}
-          <div 
-            className="absolute bottom-6 left-6 text-orange-100 font-ui text-xl drop-shadow-md bg-black/60 p-4 rounded-xl border backdrop-blur-md transition-all duration-500"
-            style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.3)` }}
-          >
-              <div className="flex items-center gap-2">
-                <span style={{ color: uiPrimary }}>🔥</span> 
-                <span className="font-bold tracking-wide">{Math.floor(uiState.speed * 20)} km/h</span>
+                className={`w-11 h-11 flex items-center justify-center rounded-lg border-2 font-bold font-mono transition-all duration-150 ${
+                  activeKeys['KeyW'] 
+                    ? 'scale-95 bg-orange-600 border-white text-white drop-shadow-[0_0_8px_rgba(255,78,0,0.8)]' 
+                    : 'bg-black/60 border-orange-500/30 text-orange-400'
+                }`}
+              >
+                W
               </div>
-              <div className={`mt-1 transition-colors duration-300 text-sm font-bold tracking-wide ${uiState.mirrorTimer < 3000 ? 'text-red-500 animate-pulse' : 'text-orange-300'}`}>
-                PORTAL: {(uiState.mirrorTimer / 1000).toFixed(1)}s
-              </div>
-          </div>
-          
-          {/* Left Center: Vertical Progress Bar */}
-          <div 
-            className="absolute left-6 top-1/2 -translate-y-1/2 h-72 w-10 flex flex-col items-center bg-black/40 p-2 rounded-full border backdrop-blur-sm transition-all duration-500"
-            style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.2)` }}
-          >
-            <div className="text-2xl mb-2 transition-all duration-500" style={{ filter: `drop-shadow(0 0 10px ${uiPrimary})` }}>🌋</div>
-            
-            <div className="flex-1 w-3 relative">
-              {/* Background & Fill Container */}
-              <div className="absolute inset-0 bg-black/80 rounded-full border overflow-hidden shadow-inner transition-all duration-500" style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.5)` }}>
-                {/* Progress Fill (Bottom to Top) */}
+              {/* Keys ASD */}
+              <div className="flex gap-1.5">
                 <div 
-                  className="absolute bottom-0 left-0 right-0 transition-all duration-300"
-                  style={{ 
-                    height: `${uiState.isGameOver ? 0 : Math.min(100, (uiState.distance / GAME_CONFIG.TOTAL_DISTANCE) * 100)}%`,
-                    background: `linear-gradient(to top, hsla(${uiHue}, 100%, 60%), hsla(${(uiHue + 20) % 360}, 100%, 50%), hsla(${(uiHue + 40) % 360}, 100%, 30%))`,
-                    boxShadow: `0 0 10px ${uiPrimary}`
-                  }}
-                />
+                  className={`w-11 h-11 flex items-center justify-center rounded-lg border-2 font-bold font-mono transition-all duration-150 ${
+                    activeKeys['KeyA'] 
+                      ? 'scale-95 bg-orange-600 border-white text-white drop-shadow-[0_0_8px_rgba(255,78,0,0.8)]' 
+                      : 'bg-black/60 border-orange-500/30 text-orange-400'
+                  }`}
+                >
+                  A
+                </div>
+                <div 
+                  className={`w-11 h-11 flex items-center justify-center rounded-lg border-2 font-bold font-mono transition-all duration-150 ${
+                    activeKeys['KeyS'] 
+                      ? 'scale-95 bg-orange-600 border-white text-white drop-shadow-[0_0_8px_rgba(255,78,0,0.8)]' 
+                      : 'bg-black/60 border-orange-500/30 text-orange-400'
+                  }`}
+                >
+                  S
+                </div>
+                <div 
+                  className={`w-11 h-11 flex items-center justify-center rounded-lg border-2 font-bold font-mono transition-all duration-150 ${
+                    activeKeys['KeyD'] 
+                      ? 'scale-95 bg-orange-600 border-white text-white drop-shadow-[0_0_8px_rgba(255,78,0,0.8)]' 
+                      : 'bg-black/60 border-orange-500/30 text-orange-400'
+                  }`}
+                >
+                  D
+                </div>
+              </div>
+            </div>
+
+            {/* Keys Explanation */}
+            <div className="space-y-2.5 mt-1">
+              <div className="flex justify-between items-center text-xs border-b border-white/5 pb-2">
+                <span className="font-bold text-orange-300">W / S</span>
+                <span className="text-gray-300">Acelerar / Frenar</span>
+              </div>
+              <div className="flex justify-between items-center text-xs border-b border-white/5 pb-2">
+                <span className="font-bold text-orange-300">A / D</span>
+                <span className="text-gray-300">Girar lateralmente</span>
               </div>
               
-              {/* Dragon Icon on Bar */}
-              <div 
-                  className="absolute left-1/2 text-2xl transition-all duration-300 z-20"
-                  style={{ 
-                    bottom: `${uiState.isGameOver ? 0 : Math.min(100, (uiState.distance / GAME_CONFIG.TOTAL_DISTANCE) * 100)}%`,
-                    transform: 'translate(-50%, 50%)',
-                    filter: `drop-shadow(0 0 10px ${uiPrimary})`
-                  }}
-              >
-                  🐲
+              <div className="flex flex-col gap-1 border-b border-white/5 pb-2">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-bold text-orange-300 text-xs">ESPACIO</span>
+                  <span className="text-gray-300 text-[11px]">Aliento de Fuego</span>
+                </div>
+                <div 
+                  className={`h-7 flex items-center justify-center rounded-md border font-mono text-[10px] font-bold transition-all duration-150 ${
+                    activeKeys['Space'] 
+                      ? 'bg-orange-600 border-white text-white shadow-[0_0_10px_rgba(255,78,0,0.6)]' 
+                      : 'bg-black/40 border-orange-500/20 text-orange-400/60'
+                  }`}
+                >
+                  ESPACIO
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1 pb-1">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="font-bold text-purple-300 text-xs">ENTER</span>
+                  <span className="text-gray-300 text-[11px]">Pausar Juego</span>
+                </div>
+                <div 
+                  className={`h-7 flex items-center justify-center rounded-md border font-mono text-[10px] font-bold transition-all duration-150 ${
+                    activeKeys['Enter'] 
+                      ? 'bg-purple-600 border-white text-white shadow-[0_0_10px_rgba(188,19,254,0.6)]' 
+                      : 'bg-black/40 border-purple-500/20 text-purple-400/60'
+                  }`}
+                >
+                  ENTER
+                </div>
               </div>
             </div>
-            
-            <div className="text-[10px] text-orange-300 font-bold mt-3 tracking-widest uppercase">Cráter</div>
-            
-            {/* Percentage Text */}
-            <div 
-              className="absolute top-1/2 left-14 -translate-y-1/2 text-sm font-bold text-orange-200 bg-black/80 px-2 py-1 rounded-lg border transition-all duration-500"
-              style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.3)`, filter: `drop-shadow(0 0 5px ${uiPrimary})` }}
-            >
-              {Math.floor(uiState.isGameOver ? 0 : Math.min(100, (uiState.distance / GAME_CONFIG.TOTAL_DISTANCE) * 100))}%
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* Pause Screen */}
-      {uiState.isPaused && !uiState.isGameOver && (
-        <div className="absolute inset-0 bg-[#0f0c29]/80 backdrop-blur-md flex items-center justify-center z-20">
-          <div className="text-orange-400 text-6xl font-fantasy tracking-widest animate-pulse drop-shadow-[0_0_20px_rgba(255,165,0,0.6)]">
-            PAUSA
           </div>
         </div>
-      )}
 
-      {/* Mirror Warning */}
-      {uiState.mirrorTimer < 3000 && uiState.isPlaying && !uiState.isGameOver && (
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-red-500 font-fantasy text-6xl animate-ping pointer-events-none select-none z-0 opacity-60 drop-shadow-[0_0_30px_rgba(255,0,0,0.8)]">
-          ⚠ PORTAL ⚠
-        </div>
-      )}
-
-      {/* Game Message (Tunnel Effect) */}
-      {uiState.message && uiState.messageTimer && uiState.messageTimer > 0 && (
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 text-yellow-300 font-fantasy text-5xl animate-bounce pointer-events-none select-none z-20 drop-shadow-[0_0_20px_rgba(255,165,0,0.9)] text-center whitespace-nowrap tracking-wider">
-          {uiState.message}
-        </div>
-      )}
-
-      {/* Intro Screen */}
-      {uiState.showIntro && (
-        <div className="absolute inset-0 bg-[#0a0502]/95 backdrop-blur-lg flex flex-col items-center justify-center text-white z-50 p-8 text-center">
-            <div 
-              className="absolute inset-0 pointer-events-none transition-colors duration-1000"
-              style={{ background: `radial-gradient(circle at 50% 40%, hsla(${uiHue}, 100%, 50%, 0.2), transparent 60%)` }}
-            ></div>
-            
-            <h1 
-              className="text-7xl md:text-8xl font-fantasy mb-8 text-transparent bg-clip-text drop-shadow-[0_0_30px_rgba(255,78,0,0.6)] text-center tracking-wide transition-all duration-1000"
-              style={{ backgroundImage: `linear-gradient(to bottom, white, ${uiPrimary}, ${uiSecondary})` }}
-            >
-                LA FURIA DEL VOLCÁN
-            </h1>
-            
-            <div className="max-w-3xl mx-auto space-y-6 text-lg md:text-xl font-ui text-orange-50 leading-relaxed bg-black/40 p-10 rounded-3xl border backdrop-blur-md shadow-[0_0_40px_rgba(0,0,0,0.8)] text-center relative transition-all duration-1000" style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.2)` }}>
-                <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-5xl transition-all duration-1000" style={{ filter: `drop-shadow(0 0 15px ${uiPrimary})` }}>🔥</div>
-                <p className="pt-4">
-                    En las profundidades del <span className="font-bold transition-colors duration-1000" style={{ color: uiPrimary, filter: `drop-shadow(0 0 8px ${uiPrimary})` }}>Núcleo de Magma</span>, el dragón de lava <span className="text-orange-400 font-bold">Inty</span> debe navegar por ríos de obsidiana y evitar las trampas de los demonios de neón.
-                </p>
-                <p>
-                    Recolecta fragmentos de lava para mantener tu calor vital y atraviesa los portales interdimensionales para llegar al corazón del volcán antes de que tu fuego se extinga.
-                </p>
-            </div>
-            
-            <button
-                onClick={() => {
-                    gameState.current.showIntro = false;
-                    setUiState({ ...gameState.current });
-                }}
-                className="mt-14 relative group px-12 py-5 text-white font-fantasy font-bold rounded-full text-3xl transition-all transform hover:scale-105 active:scale-95 cursor-pointer border-2 overflow-hidden tracking-wider"
-                style={{ 
-                  background: `linear-gradient(to right, ${uiSecondary}, ${uiPrimary})`,
-                  boxShadow: `0 0 30px hsla(${uiHue}, 100%, 50%, 0.4)`,
-                  borderColor: `hsla(${uiHue}, 100%, 50%, 0.5)`
-                }}
-            >
-                <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out"></div>
-                <span className="relative z-10">DESCENDER AL ABISMO</span>
-            </button>
-        </div>
-      )}
-
-      {/* Game Over Screen */}
-      {(!uiState.isPlaying || uiState.isGameOver) && !uiState.showIntro && (
-        <div className="absolute inset-0 bg-[#0a0502]/95 backdrop-blur-lg flex flex-col items-center justify-center text-white z-50">
+        {/* Center: GAME CABINET CONTAINER */}
+        <div className="relative flex flex-col items-center justify-center w-full max-w-[800px] order-1 xl:order-2">
+          {/* Game aspect monitor border */}
           <div 
-            className="absolute inset-0 pointer-events-none transition-colors duration-1000"
-            style={{ background: `radial-gradient(circle at 50% 50%, hsla(${uiHue}, 100%, 50%, 0.2), transparent 60%)` }}
-          ></div>
-          
-          <h1 
-            className="text-7xl font-fantasy mb-4 text-transparent bg-clip-text drop-shadow-[0_0_30px_rgba(255,78,0,0.6)] tracking-wide transition-all duration-1000"
-            style={{ backgroundImage: `linear-gradient(to bottom, white, ${uiPrimary}, ${uiSecondary})` }}
-          >
-            LA FURIA DEL VOLCÁN
-          </h1>
-          
-          {uiState.isGameOver && (
-            <div className="text-3xl mb-10 text-red-500 font-fantasy tracking-widest drop-shadow-[0_0_10px_rgba(255,0,0,0.8)] animate-pulse">
-              TU FUEGO SE HA CONSUMIDO
-            </div>
-          )}
-          
-          <div className="text-2xl mb-12 font-ui bg-black/50 p-8 rounded-3xl border shadow-[0_0_30px_rgba(0,0,0,0.8)] text-center space-y-4 text-orange-100 transition-all duration-1000" style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.2)` }}>
-            <div className="flex justify-between gap-12 border-b border-white/10 pb-4">
-              <span className="text-orange-300">PUNTOS</span>
-              <span className="font-bold transition-colors duration-1000" style={{ color: uiPrimary }}>{Math.floor(uiState.score)}</span>
-            </div>
-            <div className="flex justify-between gap-12 border-b border-white/10 pb-4">
-              <span className="text-orange-300">RÉCORD</span>
-              <span className="font-bold transition-colors duration-1000" style={{ color: uiPrimary }}>{Math.floor(uiState.highScore)}</span>
-            </div>
-            <div className="flex justify-between gap-12">
-              <span className="text-orange-300">PROGRESO</span>
-              <span className="font-bold transition-colors duration-1000" style={{ color: uiSecondary }}>{Math.floor(Math.min(100, (uiState.distance / GAME_CONFIG.TOTAL_DISTANCE) * 100))}%</span>
-            </div>
-          </div>
-          
-          <button
-            onClick={initGame}
-            className="px-12 py-5 text-white font-fantasy font-bold rounded-full text-3xl transition-all transform hover:scale-105 active:scale-95 cursor-pointer border-2 tracking-wider"
+            className="relative rounded-3xl border bg-[#0a0502] overflow-hidden transition-all duration-500 flex justify-center items-center"
             style={{ 
-              background: `linear-gradient(to right, ${uiSecondary}, ${uiPrimary})`,
-              boxShadow: `0 0 30px hsla(${uiHue}, 100%, 50%, 0.4)`,
-              borderColor: `hsla(${uiHue}, 100%, 50%, 0.5)`
+              borderColor: `hsla(${uiHue}, 100%, 50%, 0.45)`,
+              boxShadow: `0 0 45px hsla(${uiHue}, 100%, 50%, 0.2), inset 0 0 30px rgba(0,0,0,0.9)`,
+              width: '100%',
+              aspectRatio: `${GAME_CONFIG.CANVAS_WIDTH} / ${GAME_CONFIG.CANVAS_HEIGHT}`
             }}
           >
-            {uiState.isGameOver ? 'RENACER DE LA LAVA' : 'INICIAR DESCENSO'}
-          </button>
-          
-          <div className="mt-12 text-indigo-300/80 text-sm font-ui text-center bg-black/20 p-4 rounded-xl border border-white/5">
-            <span className="text-orange-300 font-bold">W</span> - Acelerar &nbsp;|&nbsp; <span className="text-orange-300 font-bold">S</span> - Frenar<br/>
-            <span className="text-orange-300 font-bold">A / D</span> - Girar<br/>
-            <span className="text-orange-300 font-bold">ESPACIO</span> - Aliento de Fuego
+            <canvas
+              ref={canvasRef}
+              width={GAME_CONFIG.CANVAS_WIDTH}
+              height={GAME_CONFIG.CANVAS_HEIGHT}
+              className="absolute inset-0 w-full h-full object-cover rounded-2xl z-0"
+            />
+            
+            {/* UI Overlay */}
+            <div className="absolute inset-0 pointer-events-none select-none z-10">
+              
+              {/* Top Left: Health */}
+              <div className="absolute top-6 left-6 flex items-center gap-3">
+                <span className="font-fantasy font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] text-3xl tracking-wider transition-colors duration-500" style={{ color: uiPrimary }}>MAGMA</span>
+                <div className="w-56 h-7 bg-black/60 rounded-full overflow-hidden border backdrop-blur-md p-1 transition-all duration-500" style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.4)`, boxShadow: `0 0 15px hsla(${uiHue}, 100%, 50%, 0.2)` }}>
+                  <div 
+                    className="h-full rounded-full transition-all duration-300" 
+                    style={{ 
+                      width: `${Math.max(0, uiState.health)}%`,
+                      background: `linear-gradient(to right, hsla(${uiHue}, 100%, 60%), hsla(${(uiHue + 20) % 360}, 100%, 50%), hsla(${(uiHue + 40) % 360}, 100%, 30%))`,
+                      boxShadow: `0 0 10px ${uiPrimary}`
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Top Center: Score */}
+              <div 
+                className="absolute top-6 left-1/2 -translate-x-1/2 font-fantasy text-4xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] bg-black/60 px-8 py-2 rounded-2xl backdrop-blur-md border tracking-widest transition-all duration-500"
+                style={{ color: uiPrimary, borderColor: `hsla(${uiHue}, 100%, 50%, 0.3)`, boxShadow: `0 0 20px hsla(${uiHue}, 100%, 50%, 0.2)` }}
+              >
+                {Math.floor(uiState.score)}
+              </div>
+
+              {/* Bottom Left: Speed */}
+              <div 
+                className="absolute bottom-6 left-6 text-orange-100 font-ui text-xl drop-shadow-md bg-black/60 p-4 rounded-xl border backdrop-blur-md transition-all duration-500"
+                style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.3)` }}
+              >
+                  <div className="flex items-center gap-2">
+                    <span style={{ color: uiPrimary }}>🔥</span> 
+                    <span className="font-bold tracking-wide">{Math.floor(uiState.speed * 20)} km/h</span>
+                  </div>
+                  <div className={`mt-1 transition-colors duration-300 text-sm font-bold tracking-wide ${uiState.mirrorTimer < 3000 ? 'text-red-500 animate-pulse' : 'text-orange-300'}`}>
+                    PORTAL: {(uiState.mirrorTimer / 1000).toFixed(1)}s
+                  </div>
+              </div>
+              
+              {/* Left Center: Vertical Progress Bar */}
+              <div 
+                className="absolute left-6 top-1/2 -translate-y-1/2 h-72 w-10 flex flex-col items-center bg-black/40 p-2 rounded-full border backdrop-blur-sm transition-all duration-500"
+                style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.2)` }}
+              >
+                <div className="text-2xl mb-2 transition-all duration-500" style={{ filter: `drop-shadow(0 0 10px ${uiPrimary})` }}>🌋</div>
+                
+                <div className="flex-1 w-3 relative">
+                  {/* Background & Fill Container */}
+                  <div className="absolute inset-0 bg-black/80 rounded-full border overflow-hidden shadow-inner transition-all duration-500" style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.5)` }}>
+                    {/* Progress Fill (Bottom to Top) */}
+                    <div 
+                      className="absolute bottom-0 left-0 right-0 transition-all duration-300"
+                      style={{ 
+                        height: `${uiState.isGameOver ? 0 : Math.min(100, (uiState.distance / GAME_CONFIG.TOTAL_DISTANCE) * 100)}%`,
+                        background: `linear-gradient(to top, hsla(${uiHue}, 100%, 60%), hsla(${(uiHue + 20) % 360}, 100%, 50%), hsla(${(uiHue + 40) % 360}, 100%, 30%))`,
+                        boxShadow: `0 0 10px ${uiPrimary}`
+                      }}
+                    />
+                  </div>
+                  
+                  {/* Dragon Icon on Bar */}
+                  <div 
+                      className="absolute left-1/2 text-2xl transition-all duration-300 z-20"
+                      style={{ 
+                        bottom: `${uiState.isGameOver ? 0 : Math.min(100, (uiState.distance / GAME_CONFIG.TOTAL_DISTANCE) * 100)}%`,
+                        transform: 'translate(-50%, 50%)',
+                        filter: `drop-shadow(0 0 10px ${uiPrimary})`
+                      }}
+                  >
+                      🐲
+                  </div>
+                </div>
+                
+                <div className="text-[10px] text-orange-300 font-bold mt-3 tracking-widest uppercase">Cráter</div>
+                
+                {/* Percentage Text */}
+                <div 
+                  className="absolute top-1/2 left-14 -translate-y-1/2 text-sm font-bold text-orange-200 bg-black/80 px-2 py-1 rounded-lg border transition-all duration-500"
+                  style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.3)`, filter: `drop-shadow(0 0 5px ${uiPrimary})` }}
+                >
+                  {Math.floor(uiState.isGameOver ? 0 : Math.min(100, (uiState.distance / GAME_CONFIG.TOTAL_DISTANCE) * 100))}%
+                </div>
+              </div>
+
+            </div>
+
+            {/* Pause Screen */}
+            {uiState.isPaused && !uiState.isGameOver && (
+              <div className="absolute inset-0 bg-[#0a0502]/85 backdrop-blur-md flex flex-col items-center justify-center z-20 select-none pointer-events-auto">
+                <div className="text-orange-500 text-6xl font-fantasy tracking-widest animate-pulse drop-shadow-[0_0_20px_rgba(255,100,0,0.7)]">
+                  JUEGO PAUSADO
+                </div>
+                <p className="text-gray-300 text-sm mt-3 uppercase tracking-widest font-mono">Presiona ENTER para continuar</p>
+              </div>
+            )}
+
+            {/* Mirror Warning */}
+            {uiState.mirrorTimer < 3000 && uiState.isPlaying && !uiState.isGameOver && (
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-red-500 font-fantasy text-6xl animate-ping pointer-events-none select-none z-20 opacity-80 drop-shadow-[0_0_30px_rgba(255,0,0,0.8)]">
+                ⚠ PORTAL ⚠
+              </div>
+            )}
+
+            {/* Game Message (Tunnel Effect) */}
+            {uiState.message && uiState.messageTimer && uiState.messageTimer > 0 && (
+              <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 text-yellow-300 font-fantasy text-4xl animate-bounce pointer-events-none select-none z-20 drop-shadow-[0_0_20px_rgba(255,165,0,0.9)] text-center whitespace-nowrap tracking-wider">
+                {uiState.message}
+              </div>
+            )}
+
+            {/* Intro Screen */}
+            {uiState.showIntro && (
+              <div className="absolute inset-0 bg-[#0a0502]/95 backdrop-blur-md flex flex-col items-center justify-center text-white z-20 p-6 text-center select-none pointer-events-auto">
+                  <div 
+                    className="absolute inset-0 pointer-events-none transition-colors duration-1000"
+                    style={{ background: `radial-gradient(circle at 50% 40%, hsla(${uiHue}, 100%, 50%, 0.15), transparent 60%)` }}
+                  ></div>
+                  
+                  <h2 
+                    className="text-4xl md:text-5xl font-fantasy mb-4 text-transparent bg-clip-text drop-shadow-[0_0_20px_rgba(255,78,0,0.5)] text-center tracking-wide transition-all duration-1000 uppercase"
+                    style={{ backgroundImage: `linear-gradient(to bottom, white, ${uiPrimary}, ${uiSecondary})` }}
+                  >
+                      La Furia del Volcán
+                  </h2>
+                  
+                  <div className="max-w-md mx-auto space-y-4 text-xs md:text-sm font-ui text-orange-50 leading-relaxed bg-black/60 p-6 rounded-2xl border backdrop-blur-md shadow-[0_0_30px_rgba(0,0,0,0.6)] text-center relative transition-all duration-1000" style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.25)` }}>
+                      <p className="">
+                          En las profundidades del <span className="font-bold text-orange-400">Núcleo de Magma</span>, el dragón de lava <span className="text-orange-400 font-bold">Inty</span> debe navegar por ríos de obsidiana y evitar las trampas de los demonios de neón.
+                      </p>
+                      <p>
+                          Recolecta <span className="text-orange-400 font-bold">Lava</span> para sanar y esquiva o destruye a los demonios con tu <span className="text-cyan-400 font-bold">Fuego Dragonil</span>. ¡Evita los picos y prepárate para los portales de inversión!
+                      </p>
+                  </div>
+                  
+                  <button
+                      onClick={() => {
+                          gameState.current.showIntro = false;
+                          setUiState({ ...gameState.current });
+                      }}
+                      className="mt-6 relative group px-8 py-3.5 text-white font-fantasy font-bold rounded-full text-xl transition-all transform hover:scale-105 active:scale-95 cursor-pointer border overflow-hidden tracking-widest uppercase"
+                      style={{ 
+                        background: `linear-gradient(to right, ${uiSecondary}, ${uiPrimary})`,
+                        boxShadow: `0 0 25px hsla(${uiHue}, 100%, 50%, 0.4)`,
+                        borderColor: `hsla(${uiHue}, 100%, 50%, 0.5)`
+                      }}
+                  >
+                      DESCENDER AL ABISMO
+                  </button>
+              </div>
+            )}
+
+            {/* Game Over Screen */}
+            {(!uiState.isPlaying || uiState.isGameOver) && !uiState.showIntro && (
+              <div className="absolute inset-0 bg-[#0a0502]/95 backdrop-blur-md flex flex-col items-center justify-center text-white z-20 select-none p-4 pointer-events-auto">
+                <div 
+                  className="absolute inset-0 pointer-events-none transition-colors duration-1000"
+                  style={{ background: `radial-gradient(circle at 50% 50%, hsla(${uiHue}, 100%, 50%, 0.2), transparent 60%)` }}
+                ></div>
+                
+                <h2 
+                  className="text-4xl md:text-5xl font-fantasy mb-2 text-transparent bg-clip-text drop-shadow-[0_0_20px_rgba(255,78,0,0.5)] tracking-wide transition-all duration-1000 uppercase"
+                  style={{ backgroundImage: `linear-gradient(to bottom, white, ${uiPrimary}, ${uiSecondary})` }}
+                >
+                  FIN DEL VIAJE
+                </h2>
+                
+                {uiState.isGameOver ? (
+                  <div className="text-lg md:text-xl mb-4 text-red-500 font-fantasy tracking-widest drop-shadow-[0_0_10px_rgba(255,0,0,0.8)] animate-pulse">
+                    TU FUEGO SE HA CONSUMIDO
+                  </div>
+                ) : (
+                  <div className="text-lg md:text-xl mb-4 text-green-400 font-fantasy tracking-widest drop-shadow-[0_0_10px_rgba(0,255,0,0.8)] animate-pulse">
+                    BIENVENIDO AL ABISMO
+                  </div>
+                )}
+                
+                <div className="text-sm font-ui bg-black/60 p-6 rounded-2xl border shadow-[0_0_20px_rgba(0,0,0,0.8)] text-center space-y-2 text-orange-100 transition-all duration-1000 w-full max-w-xs" style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.2)` }}>
+                  <div className="flex justify-between gap-12 border-b border-white/10 pb-2">
+                    <span className="text-orange-300 animate-pulse">PUNTOS</span>
+                    <span className="font-bold transition-colors duration-1000 text-lg" style={{ color: uiPrimary }}>{Math.floor(uiState.score)}</span>
+                  </div>
+                  <div className="flex justify-between gap-12 border-b border-white/10 pb-2">
+                    <span className="text-orange-300">RÉCORD</span>
+                    <span className="font-bold transition-colors duration-1000 text-lg" style={{ color: uiPrimary }}>{Math.floor(uiState.highScore)}</span>
+                  </div>
+                  <div className="flex justify-between gap-12 pb-1">
+                    <span className="text-orange-300">PROGRESO</span>
+                    <span className="font-bold transition-colors duration-1000 text-lg" style={{ color: uiSecondary }}>{Math.floor(Math.min(100, (uiState.distance / GAME_CONFIG.TOTAL_DISTANCE) * 100))}%</span>
+                  </div>
+                </div>
+                
+                <button
+                  onClick={initGame}
+                  className="mt-6 px-10 py-4 text-white font-fantasy font-bold rounded-full text-xl transition-all transform hover:scale-105 active:scale-95 cursor-pointer border tracking-wider uppercase"
+                  style={{ 
+                    background: `linear-gradient(to right, ${uiSecondary}, ${uiPrimary})`,
+                    boxShadow: `0 0 25px hsla(${uiHue}, 100%, 50%, 0.4)`,
+                    borderColor: `hsla(${uiHue}, 100%, 50%, 0.5)`
+                  }}
+                >
+                  {uiState.isGameOver ? 'RENACER EN LA LAVA' : 'INICIAR DESCENSO'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
-      )}
+
+        {/* Right Side: ELEMENTOS DEL ABISMO */}
+        <div 
+          className="w-full xl:w-64 bg-black/70 backdrop-blur-md rounded-2xl border p-5 flex flex-col gap-4 text-xs transition-all duration-500 shadow-[0_0_20px_rgba(0,0,0,0.6)] pointer-events-auto shrink-0 select-none order-3"
+          style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.25)` }}
+        >
+          <div className="flex items-center gap-2 border-b pb-2" style={{ borderColor: `hsla(${uiHue}, 100%, 50%, 0.2)` }}>
+            <span className="text-lg">🌋</span>
+            <h2 className="font-fantasy text-xl tracking-wider uppercase font-bold" style={{ color: uiPrimary }}>RELIQUIAS</h2>
+          </div>
+          
+          <div className="flex flex-col gap-3">
+            {/* Item list */}
+            {/* Sun fragment */}
+            <div className="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-orange-500/10 hover:border-orange-500/20 transition-all">
+              <span className="text-xl shrink-0 drop-shadow-[0_0_5px_rgba(255,78,0,0.8)]">🔥</span>
+              <div>
+                <h3 className="font-bold text-orange-300">Núcleo Ígneo</h3>
+                <p className="text-gray-400 text-[10px] leading-tight">Cura +20 HP y aumenta el calor vital.</p>
+              </div>
+            </div>
+
+            {/* Purple ball (immunity) */}
+            <div className="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-purple-500/10 hover:border-purple-500/20 transition-all">
+              <span className="text-xl shrink-0 drop-shadow-[0_0_5px_rgba(188,19,254,0.8)]">🔮</span>
+              <div>
+                <h3 className="font-bold text-purple-400">Escudo Plasma</h3>
+                <p className="text-gray-400 text-[10px] leading-tight">Inmunidad mística temporal de 5s.</p>
+              </div>
+            </div>
+
+            {/* Rainbow / Mutagenic ball */}
+            <div className="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-cyan-500/10 hover:border-cyan-500/20 transition-all">
+              <span className="text-xl shrink-0 drop-shadow-[0_0_5px_rgba(0,243,255,0.8)]">⚡</span>
+              <div>
+                <h3 className="font-bold text-cyan-400">Núcleo Inestable</h3>
+                <p className="text-gray-400 text-[10px] leading-tight">Muta el tamaño de tu lava dragon.</p>
+              </div>
+            </div>
+
+            {/* Portal warp */}
+            <div className="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-green-500/10 hover:border-green-500/20 transition-all">
+              <span className="text-xl shrink-0 drop-shadow-[0_0_5px_rgba(0,255,0,0.8)]">🌀</span>
+              <div>
+                <h3 className="font-bold text-green-400">Vórtice</h3>
+                <p className="text-gray-400 text-[10px] leading-tight">Altera tu distancia por el espacio.</p>
+              </div>
+            </div>
+
+            {/* Speed Boost */}
+            <div className="flex items-center gap-3 bg-black/40 p-2 rounded-lg border border-yellow-500/10 hover:border-yellow-500/20 transition-all">
+              <span className="text-xl shrink-0 drop-shadow-[0_0_5px_rgba(255,200,0,0.8)]">🚀</span>
+              <div>
+                <h3 className="font-bold text-yellow-300">Impulsor Sónico</h3>
+                <p className="text-gray-400 text-[10px] leading-tight">Super velocidad extrema temporal.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+      </main>
+
+      {/* Footer */}
+      <footer className="relative z-10 text-center text-[10px] text-gray-500 font-mono mt-4 select-none">
+        DRAGON ROAD FIGHTER PROTOTYPE &copy; 2026 &bull; ALINEADO Y CENTRADO CON PRECISIÓN
+      </footer>
     </div>
   );
 };
